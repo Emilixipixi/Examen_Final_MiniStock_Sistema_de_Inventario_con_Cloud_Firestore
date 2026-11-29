@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { collection, addDoc, onSnapshot, updateDoc, deleteDoc, doc, query, where, orderBy } from "firebase/firestore";
 import { db } from "./firebase";
 import "./App.css";
+import ListadoPaginado from "./components/ListadoPaginado";
 
 
 type Producto = {
@@ -37,7 +38,7 @@ function App() {
       // El filtro lo hace Firestore, no JavaScript
       consulta = query(
         collection(db, "productos"),
-        where("categoria", "==", "Tecnología"),
+        where("categoria", "==", "Tecnologia"),
         where("stock", ">", 0),
         orderBy("stock", "asc")
       );
@@ -53,8 +54,9 @@ function App() {
         setProductos(lista);
       },
       (error) => {
-       
+        // Si falta el índice compuesto, Firestore devuelve aquí el enlace para crearlo
         console.error(error);
+        setProductos([]); // no seguir mostrando la lista anterior como si fuera el resultado
         setMensaje("Error en la consulta: " + error.message);
       }
     );
@@ -78,6 +80,10 @@ function App() {
    
     if (nombre === "") {
       setMensaje("El nombre es obligatorio");
+      return;
+    }
+    if (categoria === "") {
+      setMensaje("Selecciona una categoria");
       return;
     }
     if (precio === "" || Number(precio) < 0) {
@@ -137,7 +143,15 @@ function App() {
       <h2>{editandoId === "" ? "Registrar producto" : "Editar producto"}</h2>
 
       <input placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-      <input placeholder="Categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} />
+      {/* Lista fija para que "Tecnologia" se guarde siempre igual (sin tilde) y coincida con la consulta */}
+      <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+        <option value="">-- Categoria --</option>
+        <option value="Tecnologia">Tecnologia</option>
+        <option value="Hogar">Hogar</option>
+        <option value="Oficina">Oficina</option>
+        <option value="Alimentos">Alimentos</option>
+        <option value="Otros">Otros</option>
+      </select>
       <input type="number" placeholder="Precio" value={precio} onChange={(e) => setPrecio(e.target.value)} />
       <input type="number" placeholder="Stock" value={stock} onChange={(e) => setStock(e.target.value)} />
 
@@ -190,6 +204,8 @@ function App() {
           ))}
         </tbody>
       </table>
+
+      <ListadoPaginado />
     </div>
   );
 }
