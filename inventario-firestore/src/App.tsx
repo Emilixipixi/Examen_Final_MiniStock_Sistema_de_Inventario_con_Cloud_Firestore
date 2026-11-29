@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, updateDoc, deleteDoc, doc } from "firebase/firestore";
 import { db } from "./firebase";
 import "./App.css";
 
@@ -26,25 +26,17 @@ function App() {
   // Si tiene un id, estamos editando ese producto
   const [editandoId, setEditandoId] = useState("");
 
-  // Leer todos los productos de Firestore
-  const cargarProductos = async () => {
-    const datos = await getDocs(collection(db, "productos"));
-    const lista: Producto[] = [];
-    datos.forEach((d) => {
-      lista.push({ id: d.id, ...d.data() } as Producto);
-    });
-    setProductos(lista);
-  };
-
-  // Cargar la lista al abrir la pagina
+  // Leer los productos de Firestore. onSnapshot actualiza la lista
+  // sola cada vez que se crea, edita o elimina un producto.
   useEffect(() => {
-    getDocs(collection(db, "productos")).then((datos) => {
+    const dejarDeEscuchar = onSnapshot(collection(db, "productos"), (datos) => {
       const lista: Producto[] = [];
       datos.forEach((d) => {
         lista.push({ id: d.id, ...d.data() } as Producto);
       });
       setProductos(lista);
     });
+    return dejarDeEscuchar;
   }, []);
 
   const limpiarFormulario = () => {
@@ -97,7 +89,6 @@ function App() {
     }
 
     limpiarFormulario();
-    cargarProductos();
   };
 
   // Pasar los datos del producto al formulario
@@ -113,7 +104,6 @@ function App() {
   const eliminarProducto = async (id: string) => {
     await deleteDoc(doc(db, "productos", id));
     setMensaje("Producto eliminado");
-    cargarProductos();
   };
 
   return (
