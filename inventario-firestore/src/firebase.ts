@@ -1,9 +1,8 @@
-// Import the functions you need from the SDKs you need
+// Configuración y conexión con Firebase / Cloud Firestore
 import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { getFirestore } from "firebase/firestore";
 
-// Your web app's Firebase configuration
+// Configuración de la app web de Firebase (proyecto inventario-759ad)
 const firebaseConfig = {
   apiKey: "AIzaSyDeJVvkTB1i_2Uk8LEDtndjpYG-IHhNiC8",
   authDomain: "inventario-759ad.firebaseapp.com",
@@ -13,5 +12,6 @@ const firebaseConfig = {
   appId: "1:988899126203:web:b73f4fe7cb52135e5bf29e"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+// Inicializa Firebase y exporta la instancia de Firestore para toda la app
+export const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app);
