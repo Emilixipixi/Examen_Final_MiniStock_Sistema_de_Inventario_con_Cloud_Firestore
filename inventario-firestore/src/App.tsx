@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { collection, addDoc, onSnapshot, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, updateDoc, deleteDoc, doc, query, where, orderBy } from "firebase/firestore";
 import { db } from "./firebase";
 import "./App.css";
 
-// Asi se ve un producto en la lista
+
 type Producto = {
   id: string;
   nombre: string;
@@ -23,21 +23,46 @@ function App() {
   const [mensaje, setMensaje] = useState("");
 
   const [productos, setProductos] = useState<Producto[]>([]);
-  // Si tiene un id, estamos editando ese producto
+ 
   const [editandoId, setEditandoId] = useState("");
 
-  // Leer los productos de Firestore. onSnapshot actualiza la lista
-  // sola cada vez que se crea, edita o elimina un producto.
+
+  const [soloTecnologia, setSoloTecnologia] = useState(false);
+
+ 
   useEffect(() => {
-    const dejarDeEscuchar = onSnapshot(collection(db, "productos"), (datos) => {
-      const lista: Producto[] = [];
-      datos.forEach((d) => {
-        lista.push({ id: d.id, ...d.data() } as Producto);
-      });
-      setProductos(lista);
-    });
-    return dejarDeEscuchar;
-  }, []);
+    let consulta = query(collection(db, "productos"));
+
+    if (soloTecnologia) {
+      // El filtro lo hace Firestore, no JavaScript
+      consulta = query(
+        collection(db, "productos"),
+        where("categoria", "==", "Tecnología"),
+        where("stock", ">", 0),
+        orderBy("stock", "asc")
+      );
+    }
+
+    const dejarDeEscuchar = onSnapshot(
+      consulta,
+      (datos) => {
+        const lista: Producto[] = [];
+        datos.forEach((d) => {
+          lista.push({ id: d.id, ...d.data() } as Producto);
+        });
+        setProductos(lista);
+      },
+      (error) => {
+       
+        console.error(error);
+        setMensaje("Error en la consulta: " + error.message);
+      }
+    );
+   
+    return () => {
+      dejarDeEscuchar();
+    };
+  }, [soloTecnologia]);
 
   const limpiarFormulario = () => {
     setNombre("");
@@ -50,7 +75,7 @@ function App() {
   };
 
   const guardarProducto = async () => {
-    // Validaciones
+   
     if (nombre === "") {
       setMensaje("El nombre es obligatorio");
       return;
@@ -65,7 +90,7 @@ function App() {
     }
 
     if (editandoId === "") {
-      // Crear un producto nuevo, con el proveedor como Map
+     
       await addDoc(collection(db, "productos"), {
         nombre: nombre,
         categoria: categoria,
@@ -78,7 +103,7 @@ function App() {
       });
       setMensaje("Producto registrado correctamente");
     } else {
-      // Actualizar el mismo documento
+
       await updateDoc(doc(db, "productos", editandoId), {
         nombre: nombre,
         categoria: categoria,
@@ -91,7 +116,7 @@ function App() {
     limpiarFormulario();
   };
 
-  // Pasar los datos del producto al formulario
+  
   const editarProducto = (p: Producto) => {
     setNombre(p.nombre);
     setCategoria(p.categoria);
@@ -116,7 +141,7 @@ function App() {
       <input type="number" placeholder="Precio" value={precio} onChange={(e) => setPrecio(e.target.value)} />
       <input type="number" placeholder="Stock" value={stock} onChange={(e) => setStock(e.target.value)} />
 
-      {/* El proveedor solo se pide al crear */}
+    
       {editandoId === "" && (
         <>
           <input placeholder="Proveedor - nombre" value={proveedorNombre} onChange={(e) => setProveedorNombre(e.target.value)} />
@@ -130,6 +155,14 @@ function App() {
       <p>{mensaje}</p>
 
       <h2>Lista de productos</h2>
+      <label>
+        <input
+          type="checkbox"
+          checked={soloTecnologia}
+          onChange={(e) => setSoloTecnologia(e.target.checked)}
+        />
+        Mostrar solo Tecnología con stock
+      </label>
       <table>
         <thead>
           <tr>
